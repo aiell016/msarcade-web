@@ -25,13 +25,13 @@ const pages = [
   ],
   [
     "Tempest",
-    "Dots mark incoming enemies. Shoot tankers and their flippers, dodge enemy shots and pulsing lanes, and fire to shorten green spikes. Steer clear of spikes during the descent. Open tubes stop at the ends. Level 99 repeats. G opens the map. Through level 99 stops after one clear of 99.",
+    "Dots mark incoming enemies. Shoot tankers and their flippers, dodge enemy shots and pulsing lanes, and fire to shorten green spikes. Steer clear of spikes during the descent. Open tubes stop at the ends. Level 99 repeats. G opens the map. Assisted play stops after one clear of 99.",
     "Left / Right rotate. Point the mouse toward a lane. Hold Z or left click to fire. Space clears active enemies once per wave.",
     "Flippers score 150, tankers 100, spikers 50, fuseballs 250 and pulsars 200. Spike hits score 2. The zapper scores 100 per enemy. Contact at the rim costs a life.",
   ],
 ];
 const common =
-  "Auto Play (B) takes over the current run. Finish wave pauses at the next wave. Continuous keeps going. C switches duration. Take Control (B) returns to manual play. Assisted runs protect lives and add emergency city defense. Restart clears the assisted score label. 1-5 select games in menu order and reset the run. Enter, P, Esc or F3 starts, pauses or resumes. R or F2 restarts immediately. M toggles sound. F1 opens help. Enter closes help and leaves play paused. + / - or wheel zooms from 50% to 400%. 0 or Fit restores the full board. I J K L move the view up, left, down and right. Right-drag pans. Pinch with two fingers on the board. On touchscreens, use the buttons below it to move and fire. Three lives per run except in Missile Command. Blue flashes indicate temporary protection. After game over, press Enter to replay.";
+  "Auto Play (B) runs through level 99 in Tempest and continues across waves in the other games. B takes control. Your manual score freezes on first use. Later points stay assisted until a fresh run. These games award no wallet credits. Auto Play protects lives and cities. 1-5 select games in menu order and reset the run. Enter, P, Esc or F3 starts, pauses or resumes. R or F2 restarts immediately. M toggles sound. F1 opens help. Enter closes help and leaves play paused. + / - or wheel zooms from 50% to 400%. 0 or Fit restores the full board. I J K L move the view up, left, down and right. Right-drag pans. Pinch with two fingers on the board. On touchscreens, use the buttons below it to move and fire. Three lives per run except in Missile Command. Blue flashes indicate temporary protection. After game over, press Enter to replay.";
 const types = [Asteroids, Battlezone, Centipede, MissileCommand, Tempest];
 const slugs = pages.map((p) => "teach-" + p[0].toLowerCase().replace(" ", "-"));
 const $ = (s) => document.getElementById(s),
@@ -87,11 +87,12 @@ function stop() {
 }
 let automatic = false,
   assisted = false,
+  manualScore = 0,
   cleared = 0;
 function reset(n) {
-  $("map").hidden = $("all99").hidden = n !== 4;
-  if (n !== 4 && $("scope").selectedIndex === 2) $("scope").selectedIndex = 0;
+  $("map").hidden = n !== 4;
   automatic = assisted = false;
+  manualScore = 0;
   cleared = 0;
   stop();
   index = n;
@@ -147,9 +148,8 @@ function unlock() {
   } catch {}
 }
 function toggle() {
-  cleared = 0;
   unlock();
-  if (!game.lives) reset(index);
+  if (cleared || !game.lives) reset(index);
   if (paused) {
     input.clear();
     paused = false;
@@ -168,7 +168,6 @@ function help() {
   dialog.scrollTop = 0;
 }
 dialog.onclose = () => canvas.focus({ preventScroll: true });
-$("scope").onchange = () => canvas.focus();
 function showMap() {
   if (index !== 4) return;
   stop();
@@ -216,11 +215,12 @@ function showMap() {
 const actions = {
   map: showMap,
   auto: () => {
-    if (!game.lives) return;
+    if (cleared || !game.lives) return;
     automatic = !automatic;
     input.clear();
     cleared = 0;
     if (automatic) {
+      if (!assisted) manualScore = game.score;
       assisted = true;
       paused = false;
       unlock();
@@ -282,11 +282,6 @@ addEventListener("keydown", (e) => {
   )
     return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (key === "c" && !e.repeat) {
-    $("scope").selectedIndex =
-      ($("scope").selectedIndex + 1) % (index === 4 ? 3 : 2);
-    return;
-  }
   if (Object.hasOwn(keys, key)) {
     e.preventDefault();
     if (!e.repeat) actions[keys[key]]();
@@ -419,17 +414,12 @@ function frame(now) {
         landings = game.landings;
       if (automatic) autoStep(game);
       else game.step(input);
-      if (
-        automatic &&
-        (game.wave > wave || game.landings > landings) &&
-        ($("scope").selectedIndex === 0 ||
-          ($("scope").selectedIndex === 2 && wave === 99))
-      ) {
+      if (assisted && index === 4 && wave === 99 && game.landings > landings && game.lives) {
         automatic = false;
         cleared = wave;
         stop();
       }
-      if (!game.lives) announce("complete");
+      if (cleared || !game.lives) announce("complete");
       game.collectCues(index, before, wave);
       for (const cue of game.cues) sample(cue);
     }
@@ -468,14 +458,14 @@ function frame(now) {
   } else game.draw(pen);
   ctx.restore();
   set("auto", automatic ? "Take Control" : "Auto Play");
-  $("auto").disabled = !game.lives;
+  $("auto").disabled = !!cleared || !game.lives;
   $("auto").setAttribute("aria-pressed", String(automatic));
   set("fit", "Fit " + Math.round(view.zoom * 100) + "%");
   set(
     "score",
-    (assisted ? "Assisted · " : game.practice ? "Practice · " : "") +
-      "Score " +
-      game.score +
+    (game.practice ? "Practice · " : "") +
+      (assisted ? "Manual " + manualScore + " · Assisted +" + (game.score - manualScore)
+                : "Score " + game.score) +
       (index === 4 ? " · Level " : " · Wave ") +
       game.wave +
       " · " +
@@ -483,7 +473,7 @@ function frame(now) {
       game.lives,
   );
   $("cover").hidden = !paused && !!game.lives;
-  set("play", !game.lives ? "Replay" : paused ? "Play" : "Pause");
+  set("play", cleared || !game.lives ? "Replay" : paused ? "Play" : "Pause");
   set(
     "mode",
     !game.lives
@@ -499,5 +489,5 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 function announce(phase) {
-  document.dispatchEvent(new CustomEvent("arcade:game", { detail: { phase } }));
+  document.dispatchEvent(new CustomEvent("arcade:game", { detail: { phase, assisted, practice: !!game.practice, creditEligible: false } }));
 }

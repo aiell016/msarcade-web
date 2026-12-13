@@ -16,7 +16,7 @@ The level increment clamps at 99. At 1010:0354, the zero-based shape is (level -
 
 The teaching games are editable adaptations. The Tempest tube shapes and their sequence follow the supplied executable. Projection, star motion, spawn counts, enemy behavior, points, bonus lives, SuperZapper settings and transitions are approximations. The descent, starfield and landing together take 264 simulation ticks (4.4 seconds at 60 Hz) to match TM7 at its recorded speed. Approach speed is 75% of the earlier teaching build and increases through level 14. This speed curve was not measured from the original. The other four games retain their simplified rules. Auto Play protects the current life count and adds emergency city defense. Scores stay marked assisted through manual takeover.
 
-B takes control or enables Auto Play. C cycles duration. G opens Tempest's map and choosing a preview starts a fresh practice run. Level 99 previews the zero-score shape. Invisible fields are visible in the map. Finish wave pauses after landing. Through level 99 pauses after clearing 99 once. Continuous repeats it.
+B takes control or enables Auto Play. G opens Tempest's map and choosing a preview starts a fresh practice run. Level 99 previews the zero-score shape. Invisible fields are visible in the map. Auto Play (B) runs through level 99 in Tempest and continues across waves in the other games. B takes control. Your manual score freezes on first use. Later points stay assisted until a fresh run. These games award no wallet credits. Auto Play protects lives and cities.
 
 ## Original recordings
 

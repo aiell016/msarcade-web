@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#193450,#060d18 65%);color:#e9f5ff;font:17px/1.45 system-ui,sans-serif}#cab{max-width:1800px;margin:auto;padding:12px clamp(12px,3vw,48px);display:flex;flex-direction:column;height:100vh;height:100dvh;gap:9px}#cab header,#cab nav,#cab footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}#cab header{justify-content:space-between}#cab strong,#cab a,dialog b{color:#61efc9}#cab strong{letter-spacing:.13em;font-size:.9rem}#cab button,#cab select,dialog button{background:#172d46;color:#fff;border:1px solid #466181;padding:8px 13px;border-radius:9px;font:600 1rem system-ui;cursor:pointer;min-height:40px}#cab button:hover,#cab button:focus-visible{border-color:#53f5c7}#cab #play,dialog button{background:#53f5c7;color:#091322}#score{margin-left:auto;color:#ffcf67;font:bold 1.13rem monospace}#board{flex:1;position:relative;min-height:235px;border:1px solid #385574;border-radius:14px;overflow:hidden;background:#050c18}canvas{width:100%;height:100%;position:absolute;touch-action:none;outline:none}#cover{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(transparent,#040d20db,transparent);pointer-events:none}#cover[hidden]{display:none}#cover h1{font-size:clamp(2rem,5vw,4.5rem);margin:5px;color:white;letter-spacing:-.035em}#cover span{color:#ffcf67;font-weight:600}#hint{flex:1;min-width:270px}dialog{background:#10213b;color:white;border:1px solid #48668a;border-radius:18px;width:min(92%,710px);max-height:88dvh;padding:24px}dialog::backdrop{background:#010617ba}dialog h2{margin-top:0}#pad{display:none}#pad button{touch-action:none;user-select:none}@media(pointer:coarse){#pad{display:flex;flex-wrap:wrap;gap:4px}}@media(max-width:640px){#cab{gap:6px}#cab button,#cab select{padding:6px 9px}#hint{font-size:1rem}#score{margin:0}}
 #cab #auto{border-color:#ffcf67;color:#ffcf67}#cab #auto[aria-pressed=true]{background:#ffcf67;color:#091322}#tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:14px}#tiles button{color:white;background:#091322;padding:6px;border-radius:8px}#tiles svg{display:block;width:100%;height:86px}#tiles button:hover{border-color:#53f5c7}</style></head><body>
 <main id="cab"><header><a id="back" href="old-school.html#teaching" hidden>← Old School Arcade</a><strong>STILL MATTER &nbsp;/&nbsp; TEACHING EDITION</strong></header>
-<nav><select aria-label="Choose game" id="games"></select><button id="play">Play</button><button id="auto" aria-pressed="false" title="Assisted play protects lives and cities (B)">Auto Play</button><select id="scope" aria-label="Auto Play duration"><option>Finish wave</option><option>Continuous</option><option id="all99">Through level 99</option></select><button id="restart">Restart</button><button id="map">Level map</button><button id="help">Help · F1</button><output id="score"></output></nav>
+<nav><select aria-label="Choose game" id="games"></select><button id="play">Play</button><button id="auto" aria-pressed="false" title="B toggles Auto Play. Manual score freezes for this run. No wallet credits.">Auto Play</button><button id="restart">Restart</button><button id="map">Level map</button><button id="help">Help · F1</button><output id="score"></output></nav>
 <div id="board"><canvas tabindex="0" aria-label="Arcade playfield"></canvas><div id="cover"><strong id="mode"></strong><h1 id="name"></h1><span id="call"></span></div></div>
 <div id="pad"></div><footer><span id="hint"></span><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit 100%</button><button id="plus" aria-label="Zoom in">+</button><button id="audio">Sound on</button></footer></main>
 <dialog><h2 id="heading"></h2><div id="rules"></div><form method="dialog"><button autofocus>Close help</button></form></dialog>
@@ -1732,13 +1732,13 @@ const pages = [
   ],
   [
     "Tempest",
-    "Dots mark incoming enemies. Shoot tankers and their flippers, dodge enemy shots and pulsing lanes, and fire to shorten green spikes. Steer clear of spikes during the descent. Open tubes stop at the ends. Level 99 repeats. G opens the map. Through level 99 stops after one clear of 99.",
+    "Dots mark incoming enemies. Shoot tankers and their flippers, dodge enemy shots and pulsing lanes, and fire to shorten green spikes. Steer clear of spikes during the descent. Open tubes stop at the ends. Level 99 repeats. G opens the map. Assisted play stops after one clear of 99.",
     "Left / Right rotate. Point the mouse toward a lane. Hold Z or left click to fire. Space clears active enemies once per wave.",
     "Flippers score 150, tankers 100, spikers 50, fuseballs 250 and pulsars 200. Spike hits score 2. The zapper scores 100 per enemy. Contact at the rim costs a life.",
   ],
 ];
 const common =
-  "Auto Play (B) takes over the current run. Finish wave pauses at the next wave. Continuous keeps going. C switches duration. Take Control (B) returns to manual play. Assisted runs protect lives and add emergency city defense. Restart clears the assisted score label. 1-5 select games in menu order and reset the run. Enter, P, Esc or F3 starts, pauses or resumes. R or F2 restarts immediately. M toggles sound. F1 opens help. Enter closes help and leaves play paused. + / - or wheel zooms from 50% to 400%. 0 or Fit restores the full board. I J K L move the view up, left, down and right. Right-drag pans. Pinch with two fingers on the board. On touchscreens, use the buttons below it to move and fire. Three lives per run except in Missile Command. Blue flashes indicate temporary protection. After game over, press Enter to replay.";
+  "Auto Play (B) runs through level 99 in Tempest and continues across waves in the other games. B takes control. Your manual score freezes on first use. Later points stay assisted until a fresh run. These games award no wallet credits. Auto Play protects lives and cities. 1-5 select games in menu order and reset the run. Enter, P, Esc or F3 starts, pauses or resumes. R or F2 restarts immediately. M toggles sound. F1 opens help. Enter closes help and leaves play paused. + / - or wheel zooms from 50% to 400%. 0 or Fit restores the full board. I J K L move the view up, left, down and right. Right-drag pans. Pinch with two fingers on the board. On touchscreens, use the buttons below it to move and fire. Three lives per run except in Missile Command. Blue flashes indicate temporary protection. After game over, press Enter to replay.";
 const types = [Asteroids, Battlezone, Centipede, MissileCommand, Tempest];
 const slugs = pages.map((p) => "teach-" + p[0].toLowerCase().replace(" ", "-"));
 const $ = (s) => document.getElementById(s),
@@ -1794,11 +1794,12 @@ function stop() {
 }
 let automatic = false,
   assisted = false,
+  manualScore = 0,
   cleared = 0;
 function reset(n) {
-  $("map").hidden = $("all99").hidden = n !== 4;
-  if (n !== 4 && $("scope").selectedIndex === 2) $("scope").selectedIndex = 0;
+  $("map").hidden = n !== 4;
   automatic = assisted = false;
+  manualScore = 0;
   cleared = 0;
   stop();
   index = n;
@@ -1854,9 +1855,8 @@ function unlock() {
   } catch {}
 }
 function toggle() {
-  cleared = 0;
   unlock();
-  if (!game.lives) reset(index);
+  if (cleared || !game.lives) reset(index);
   if (paused) {
     input.clear();
     paused = false;
@@ -1875,7 +1875,6 @@ function help() {
   dialog.scrollTop = 0;
 }
 dialog.onclose = () => canvas.focus({ preventScroll: true });
-$("scope").onchange = () => canvas.focus();
 function showMap() {
   if (index !== 4) return;
   stop();
@@ -1923,11 +1922,12 @@ function showMap() {
 const actions = {
   map: showMap,
   auto: () => {
-    if (!game.lives) return;
+    if (cleared || !game.lives) return;
     automatic = !automatic;
     input.clear();
     cleared = 0;
     if (automatic) {
+      if (!assisted) manualScore = game.score;
       assisted = true;
       paused = false;
       unlock();
@@ -1989,11 +1989,6 @@ addEventListener("keydown", (e) => {
   )
     return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (key === "c" && !e.repeat) {
-    $("scope").selectedIndex =
-      ($("scope").selectedIndex + 1) % (index === 4 ? 3 : 2);
-    return;
-  }
   if (Object.hasOwn(keys, key)) {
     e.preventDefault();
     if (!e.repeat) actions[keys[key]]();
@@ -2126,17 +2121,12 @@ function frame(now) {
         landings = game.landings;
       if (automatic) autoStep(game);
       else game.step(input);
-      if (
-        automatic &&
-        (game.wave > wave || game.landings > landings) &&
-        ($("scope").selectedIndex === 0 ||
-          ($("scope").selectedIndex === 2 && wave === 99))
-      ) {
+      if (assisted && index === 4 && wave === 99 && game.landings > landings && game.lives) {
         automatic = false;
         cleared = wave;
         stop();
       }
-      if (!game.lives) announce("complete");
+      if (cleared || !game.lives) announce("complete");
       game.collectCues(index, before, wave);
       for (const cue of game.cues) sample(cue);
     }
@@ -2175,14 +2165,14 @@ function frame(now) {
   } else game.draw(pen);
   ctx.restore();
   set("auto", automatic ? "Take Control" : "Auto Play");
-  $("auto").disabled = !game.lives;
+  $("auto").disabled = !!cleared || !game.lives;
   $("auto").setAttribute("aria-pressed", String(automatic));
   set("fit", "Fit " + Math.round(view.zoom * 100) + "%");
   set(
     "score",
-    (assisted ? "Assisted · " : game.practice ? "Practice · " : "") +
-      "Score " +
-      game.score +
+    (game.practice ? "Practice · " : "") +
+      (assisted ? "Manual " + manualScore + " · Assisted +" + (game.score - manualScore)
+                : "Score " + game.score) +
       (index === 4 ? " · Level " : " · Wave ") +
       game.wave +
       " · " +
@@ -2190,7 +2180,7 @@ function frame(now) {
       game.lives,
   );
   $("cover").hidden = !paused && !!game.lives;
-  set("play", !game.lives ? "Replay" : paused ? "Play" : "Pause");
+  set("play", cleared || !game.lives ? "Replay" : paused ? "Play" : "Pause");
   set(
     "mode",
     !game.lives
@@ -2206,7 +2196,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 function announce(phase) {
-  document.dispatchEvent(new CustomEvent("arcade:game", { detail: { phase } }));
+  document.dispatchEvent(new CustomEvent("arcade:game", { detail: { phase, assisted, practice: !!game.practice, creditEligible: false } }));
 }
 
 })();

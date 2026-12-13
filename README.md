@@ -6,6 +6,6 @@ Models mirror aiell016/msarcade-java. Edit models.js for rules, app.js for input
 Production lives in aiell016/still-matter-games. Copy the rebuilt HTML into the ARCADE_TEACHING_HTML nowdoc in arcade-game.php, retaining the deferred arcade-analytics.js script and existing session gate. The five teach-* keys correspond to cabinets in old-school.html. Changes here do not deploy automatically.
 ## Assisted play and Tempest
 
-Press B for Auto Play, C for duration and G for the Tempest level map. See [REFERENCE.md](REFERENCE.md) for source evidence, testing and differences.
+Press B for Auto Play or Take Control and G for the Tempest level map. See [REFERENCE.md](REFERENCE.md) for source evidence, testing and differences.
 
 Run `cat runtime.js models.js shapes.js tempest.js auto.js auto-check.js | node | diff - auto-expected.txt`.
