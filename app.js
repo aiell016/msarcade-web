@@ -25,13 +25,13 @@ const pages = [
   ],
   [
     "Tempest",
-    "Shoot down the tunnel lanes. Enemies that reach the rim chase you. Clear all enemies to advance and recharge the zapper.",
+    "Dots mark incoming enemies. Shoot tankers and their flippers, dodge enemy shots and pulsing lanes, and fire to shorten green spikes. Steer clear of spikes during the descent. Open tubes stop at the ends. Level 99 repeats. G opens the map. Through level 99 stops after one clear of 99.",
     "Left / Right rotate. Point the mouse toward a lane. Hold Z or left click to fire. Space clears active enemies once per wave.",
-    "Shots score 150 per enemy. The zapper scores 100 per enemy. Contact at the rim costs a life.",
+    "Flippers score 150, tankers 100, spikers 50, fuseballs 250 and pulsars 200. Spike hits score 2. The zapper scores 100 per enemy. Contact at the rim costs a life.",
   ],
 ];
 const common =
-  "1-5 select games in menu order and reset the run. Enter, P, Esc or F3 starts, pauses or resumes. R or F2 restarts immediately. M toggles sound. F1 opens help. Enter closes help and leaves play paused. + / - or wheel zooms from 50% to 400%. 0 or Fit restores the full board. I J K L move the view up, left, down and right. Right-drag pans. Pinch with two fingers on the board. On touchscreens, use the buttons below it to move and fire. Three lives per run except in Missile Command. Blue flashes indicate temporary protection. After game over, press Enter to replay.";
+  "Auto Play (B) takes over the current run. Finish wave pauses at the next wave. Continuous keeps going. C switches duration. Take Control (B) returns to manual play. Assisted runs protect lives and add emergency city defense. Restart clears the assisted score label. 1-5 select games in menu order and reset the run. Enter, P, Esc or F3 starts, pauses or resumes. R or F2 restarts immediately. M toggles sound. F1 opens help. Enter closes help and leaves play paused. + / - or wheel zooms from 50% to 400%. 0 or Fit restores the full board. I J K L move the view up, left, down and right. Right-drag pans. Pinch with two fingers on the board. On touchscreens, use the buttons below it to move and fire. Three lives per run except in Missile Command. Blue flashes indicate temporary protection. After game over, press Enter to replay.";
 const types = [Asteroids, Battlezone, Centipede, MissileCommand, Tempest];
 const slugs = pages.map((p) => "teach-" + p[0].toLowerCase().replace(" ", "-"));
 const $ = (s) => document.getElementById(s),
@@ -84,7 +84,14 @@ function stop() {
   drag = null;
   touches.clear();
 }
+let automatic = false,
+  assisted = false,
+  cleared = 0;
 function reset(n) {
+  $("map").hidden = $("all99").hidden = n !== 4;
+  if (n !== 4 && $("scope").selectedIndex === 2) $("scope").selectedIndex = 0;
+  automatic = assisted = false;
+  cleared = 0;
   stop();
   index = n;
   point = null;
@@ -155,6 +162,7 @@ function tone(hit) {
   o.stop(t + d);
 }
 function toggle() {
+  cleared = 0;
   unlock();
   if (!game.lives) reset(index);
   if (paused) {
@@ -175,7 +183,64 @@ function help() {
   dialog.scrollTop = 0;
 }
 dialog.onclose = () => canvas.focus({ preventScroll: true });
+$("scope").onchange = () => canvas.focus();
+function showMap() {
+  if (index !== 4) return;
+  stop();
+  const atlas = $("atlas"),
+    tiles = $("tiles");
+  tiles.replaceChildren();
+  for (let n = 1; n <= 99; n++) {
+    const b = document.createElement("button"),
+      tube = new Tube(n, 0);
+    let paths = "";
+    tube.color ??= "#7991ac";
+    tube.draw(
+      {
+        line: (c, x, y, u, v) => {
+          paths += "M" + x + " " + y + "L" + u + " " + v;
+        },
+      },
+      1,
+      0.15,
+      -2,
+    );
+    b.innerHTML =
+      '<svg viewBox="0 0 800 500" aria-hidden="true"><path stroke="' +
+      tube.color +
+      '" stroke-width="6" fill="none" d="' +
+      paths +
+      '"/></svg>' +
+      n +
+      (n === 99 ? " · Variable" : "");
+    b.onclick = () => {
+      atlas.close();
+      reset(4);
+      game = new Tempest();
+      game.start(n);
+      game.step(input);
+      game.practice = true;
+      canvas.focus();
+    };
+    tiles.append(b);
+  }
+  atlas.onclose = () => canvas.focus({ preventScroll: true });
+  atlas.showModal();
+  atlas.scrollTop = 0;
+}
 const actions = {
+  map: showMap,
+  auto: () => {
+    if (!game.lives) return;
+    automatic = !automatic;
+    input.clear();
+    cleared = 0;
+    if (automatic) {
+      assisted = true;
+      paused = false;
+      unlock();
+    }
+  },
   play: toggle,
   restart: () => {
     reset(index);
@@ -205,6 +270,8 @@ reset(
   Math.max(0, slugs.indexOf(new URLSearchParams(location.search).get("game"))),
 );
 const keys = {
+  b: "auto",
+  g: "map",
   Enter: "play",
   Escape: "play",
   p: "play",
@@ -221,6 +288,7 @@ const keys = {
 addEventListener("keydown", (e) => {
   if (
     dialog.open ||
+    $("atlas").open ||
     e.ctrlKey ||
     e.metaKey ||
     e.altKey ||
@@ -228,6 +296,11 @@ addEventListener("keydown", (e) => {
   )
     return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (key === "c" && !e.repeat) {
+    $("scope").selectedIndex =
+      ($("scope").selectedIndex + 1) % (index === 4 ? 3 : 2);
+    return;
+  }
   if (Object.hasOwn(keys, key)) {
     e.preventDefault();
     if (!e.repeat) actions[keys[key]]();
@@ -356,7 +429,20 @@ function frame(now) {
     aim();
     if (!paused && game.lives) {
       if (game.tick === 1) announce("start");
-      game.step(input);
+      const wave = game.wave,
+        landings = game.landings;
+      if (automatic) autoStep(game);
+      else game.step(input);
+      if (
+        automatic &&
+        (game.wave > wave || game.landings > landings) &&
+        ($("scope").selectedIndex === 0 ||
+          ($("scope").selectedIndex === 2 && wave === 99))
+      ) {
+        automatic = false;
+        cleared = wave;
+        stop();
+      }
       if (!game.lives) announce("complete");
       if (game.impact || game.shot) tone(game.impact);
     }
@@ -376,14 +462,33 @@ function frame(now) {
   pen.box(Game.ink, 0, 0, 800, 500);
   for (let n = 0; n < 90; n++)
     pen.circle(Game.grid, (n * 163) % 800, (n * n * 43) % 500, 1, true);
-  game.draw(pen);
+  if (
+    index === 4 &&
+    game.flight &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    game.tube.draw(pen, 1, 0.15, game.lane);
+    game.drawSpikes(pen, 1);
+    game.tube.blaster(pen, game.lane, 1, Game.gold);
+    pen.text(
+      Game.gold,
+      18,
+      280,
+      30,
+      game.flight <= 110 ? "DESCENDING · AVOID SPIKES" : "SUPERZAPPER RECHARGE",
+    );
+  } else game.draw(pen);
   ctx.restore();
+  set("auto", automatic ? "Take Control" : "Auto Play");
+  $("auto").disabled = !game.lives;
+  $("auto").setAttribute("aria-pressed", String(automatic));
   set("fit", "Fit " + Math.round(view.zoom * 100) + "%");
   set(
     "score",
-    "Score " +
+    (assisted ? "Assisted · " : game.practice ? "Practice · " : "") +
+      "Score " +
       game.score +
-      " · Wave " +
+      (index === 4 ? " · Level " : " · Wave ") +
       game.wave +
       " · " +
       (index === 3 ? "Cities " : "Lives ") +
@@ -397,7 +502,9 @@ function frame(now) {
       ? "GAME OVER"
       : game.tick === 1
         ? "CABINET 0" + (index + 1)
-        : "PAUSED",
+        : cleared
+          ? (index === 4 ? "LEVEL " : "WAVE ") + cleared + " CLEARED"
+          : "PAUSED",
   );
   set("call", "Enter or " + $("play").textContent + " · F1 for instructions");
   requestAnimationFrame(frame);

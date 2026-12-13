@@ -2,4 +2,4 @@ Asteroids tick=3244 score=2460 lives=0 wave=2
 Battlezone tick=713 score=4000 lives=0 wave=2
 Centipede tick=1270 score=475 lives=0 wave=1
 Missile Command tick=1731 score=625 lives=0 wave=2
-Tempest tick=735 score=1800 lives=0 wave=1
+Tempest tick=1712 score=3300 lives=0 wave=2

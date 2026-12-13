@@ -2,12 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arcade Teaching Edition</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#193450,#060d18 65%);color:#e9f5ff;font:17px/1.45 system-ui,sans-serif}#cab{max-width:1800px;margin:auto;padding:12px clamp(12px,3vw,48px);display:flex;flex-direction:column;height:100vh;height:100dvh;gap:9px}#cab header,#cab nav,#cab footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}#cab header{justify-content:space-between}#cab strong,#cab a,dialog b{color:#61efc9}#cab strong{letter-spacing:.13em;font-size:.9rem}#cab button,#cab select,dialog button{background:#172d46;color:#fff;border:1px solid #466181;padding:8px 13px;border-radius:9px;font:600 1rem system-ui;cursor:pointer;min-height:40px}#cab button:hover,#cab button:focus-visible{border-color:#53f5c7}#cab #play,dialog button{background:#53f5c7;color:#091322}#score{margin-left:auto;color:#ffcf67;font:bold 1.13rem monospace}#board{flex:1;position:relative;min-height:235px;border:1px solid #385574;border-radius:14px;overflow:hidden;background:#050c18}canvas{width:100%;height:100%;position:absolute;touch-action:none;outline:none}#cover{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(transparent,#040d20db,transparent);pointer-events:none}#cover[hidden]{display:none}#cover h1{font-size:clamp(2rem,5vw,4.5rem);margin:5px;color:white;letter-spacing:-.035em}#cover span{color:#ffcf67;font-weight:600}#hint{flex:1;min-width:270px}dialog{background:#10213b;color:white;border:1px solid #48668a;border-radius:18px;width:min(92%,710px);max-height:88dvh;padding:24px}dialog::backdrop{background:#010617ba}dialog h2{margin-top:0}#pad{display:none}#pad button{touch-action:none;user-select:none}@media(pointer:coarse){#pad{display:flex;flex-wrap:wrap;gap:4px}}@media(max-width:640px){#cab{gap:6px}#cab button,#cab select{padding:6px 9px}#hint{font-size:1rem}#score{margin:0}}
-</style></head><body>
+#cab #auto{border-color:#ffcf67;color:#ffcf67}#cab #auto[aria-pressed=true]{background:#ffcf67;color:#091322}#tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:14px}#tiles button{color:white;background:#091322;padding:6px;border-radius:8px}#tiles svg{display:block;width:100%;height:86px}#tiles button:hover{border-color:#53f5c7}</style></head><body>
 <main id="cab"><header><a id="back" href="old-school.html#teaching" hidden>← Old School Arcade</a><strong>STILL MATTER &nbsp;/&nbsp; TEACHING EDITION</strong></header>
-<nav><select aria-label="Choose game" id="games"></select><button id="play">Play</button><button id="restart">Restart</button><button id="help">Help · F1</button><output id="score"></output></nav>
+<nav><select aria-label="Choose game" id="games"></select><button id="play">Play</button><button id="auto" aria-pressed="false" title="Assisted play protects lives and cities (B)">Auto Play</button><select id="scope" aria-label="Auto Play duration"><option>Finish wave</option><option>Continuous</option><option id="all99">Through level 99</option></select><button id="restart">Restart</button><button id="map">Level map</button><button id="help">Help · F1</button><output id="score"></output></nav>
 <div id="board"><canvas tabindex="0" aria-label="Arcade playfield"></canvas><div id="cover"><strong id="mode"></strong><h1 id="name"></h1><span id="call"></span></div></div>
 <div id="pad"></div><footer><span id="hint"></span><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit 100%</button><button id="plus" aria-label="Zoom in">+</button><button id="audio">Sound on</button></footer></main>
 <dialog><h2 id="heading"></h2><div id="rules"></div><form method="dialog"><button autofocus>Close help</button></form></dialog>
+<dialog id="atlas"><h2>Tempest · Level map</h2><p>Rail layouts from Microsoft Arcade. Select a level to start a new practice run. Invisible tubes are outlined here for reference. Level 99 repeats and uses the score to select a shape.</p><form method="dialog"><button autofocus>Back to game</button></form><div id="tiles"></div></dialog>
 <script>
 (()=>{
 // Keep the seeded java.util.Random sequence for repeatable classroom exercises.
@@ -757,136 +758,808 @@ class MissileCommand extends Game {
   }
 }
 
-class Tempest extends Game {
-  constructor() {
-    super();
+const shapes = [
+  {
+    closed: true,
+    meta: [0.5, 0.73, 0.15, 14.0, 26.0, 0.24, 0.59],
+    points: [
+      [0, -26.0],
+      [5.5, -24.7],
+      [10.3, -20.7],
+      [13.0, -15.0],
+      [14.0, -8.0],
+      [13.0, -1.3],
+      [10.0, 4.25],
+      [5.3, 7.75],
+      [0, 9.0],
+      [-5.3, 7.75],
+      [-10.0, 4.25],
+      [-13.0, -1.3],
+      [-14.0, -8.0],
+      [-13.0, -15.0],
+      [-10.3, -20.7],
+      [-5.5, -24.7],
+    ],
+  },
+  {
+    closed: true,
+    meta: [0.5, 0.75, 0.15, 14.0, 24.0, 0.23, 0.55],
+    points: [
+      [0, -24.0],
+      [6.5, -24.0],
+      [13.5, -24.0],
+      [13.5, -16.0],
+      [13.5, -7.0],
+      [13.5, 0.5],
+      [13.5, 8.0],
+      [6.5, 8.0],
+      [0, 8.0],
+      [-6.5, 8.0],
+      [-13.5, 8.0],
+      [-13.5, 0.5],
+      [-13.5, -7.0],
+      [-13.5, -16.0],
+      [-13.5, -24.0],
+      [-6.5, -24.0],
+    ],
+  },
+  {
+    closed: true,
+    meta: [0.5, 0.73, 0.15, 15.0, 27.0, 0.23, 0.58],
+    points: [
+      [0, -26.5],
+      [8.0, -26.5],
+      [8.0, -17.5],
+      [14.5, -17.5],
+      [14.5, -8.5],
+      [14.5, 1.0],
+      [7.5, 1.0],
+      [7.5, 9.0],
+      [0, 9.0],
+      [-7.5, 9.0],
+      [-7.5, 1.0],
+      [-14.5, 1.0],
+      [-14.5, -8.5],
+      [-14.5, -17.5],
+      [-8.0, -17.5],
+      [-8.0, -26.5],
+    ],
+  },
+  {
+    closed: true,
+    meta: [0.5, 0.72, 0.15, 18.0, 17.0, 0.35, 0.48],
+    points: [
+      [3.0, -13.0],
+      [8.5, -17.0],
+      [14.0, -15.5],
+      [17.5, -9.5],
+      [17.5, -1.0],
+      [13.5, 4.5],
+      [8.5, 6.5],
+      [3.0, 3.0],
+      [-3.0, 3.0],
+      [-8.5, 6.5],
+      [-13.5, 4.5],
+      [-17.5, -1.0],
+      [-17.5, -9.5],
+      [-14.0, -15.5],
+      [-8.5, -17.0],
+      [-3.0, -13.0],
+    ],
+  },
+  {
+    closed: true,
+    meta: [0.5, 0.73, 0.15, 15.0, 26.0, 0.25, 0.58],
+    points: [
+      [3.0, -26.0],
+      [4.5, -19.0],
+      [8.5, -13.5],
+      [14.5, -11.5],
+      [14.5, -4.5],
+      [9.0, -2.5],
+      [4.0, 3.0],
+      [2.5, 9.5],
+      [-2.5, 9.5],
+      [-4.0, 3.0],
+      [-9.0, -2.5],
+      [-14.5, -4.5],
+      [-14.5, -11.5],
+      [-8.5, -13.5],
+      [-4.5, -19.0],
+      [-3.0, -26.0],
+    ],
+  },
+  {
+    closed: true,
+    meta: [0.5, 0.73, 0.15, 14.0, 27.0, 0.23, 0.58],
+    points: [
+      [0, -26.5],
+      [3.0, -19.5],
+      [6.0, -12.0],
+      [9.0, -5.0],
+      [11.5, 2.0],
+      [14.0, 9.0],
+      [9.5, 9.0],
+      [5.0, 9.0],
+      [0, 9.0],
+      [-5.0, 9.0],
+      [-9.5, 9.0],
+      [-14.0, 9.0],
+      [-11.5, 2.0],
+      [-9.0, -5.0],
+      [-6.0, -12.0],
+      [-3.0, -19.5],
+    ],
+  },
+  {
+    closed: true,
+    meta: [0.5, 0.66, 0.15, 14.0, 22.0, 0.23, 0.48],
+    points: [
+      [0, -12.0],
+      [4.0, -22.0],
+      [13.0, -20.0],
+      [14.0, -9.0],
+      [6.5, -4.0],
+      [13.5, 1.0],
+      [12.0, 10.5],
+      [3.5, 12.0],
+      [0, 4.0],
+      [-3.5, 12.0],
+      [-12.0, 10.5],
+      [-13.5, 1.0],
+      [-6.5, -4.0],
+      [-14.0, -9.0],
+      [-13.0, -20.0],
+      [-4.0, -22.0],
+    ],
+  },
+  {
+    closed: false,
+    meta: [0.5, 0.38, 0.15, 15.0, 25.0, 0.23, 0.55],
+    points: [
+      [16.0, -10.0],
+      [14.0, -5.0],
+      [12.0, 0],
+      [10.0, 5.0],
+      [8.0, 10.0],
+      [6.0, 15.0],
+      [4.0, 20.0],
+      [2.0, 25.0],
+      [-2.0, 25.0],
+      [-4.0, 20.0],
+      [-6.0, 15.0],
+      [-8.0, 10.0],
+      [-10.0, 5.0],
+      [-12.0, 0],
+      [-14.0, -5.0],
+      [-16.0, -10.0],
+    ],
+  },
+  {
+    closed: false,
+    meta: [0.5, 0.13, 0.15, 20.0, 37.0, 0.35, 0.8],
+    points: [
+      [20.0, 7.0],
+      [20.0, 15.0],
+      [15.0, 15.0],
+      [15.0, 22.5],
+      [9.5, 22.5],
+      [9.5, 30.0],
+      [3.5, 30.0],
+      [3.5, 36.5],
+      [-3.5, 36.5],
+      [-3.5, 30.0],
+      [-9.5, 30.0],
+      [-9.5, 22.5],
+      [-15.0, 22.5],
+      [-15.0, 15.0],
+      [-20.0, 15.0],
+      [-20.0, 7.0],
+    ],
+  },
+  {
+    closed: false,
+    meta: [0.5, 0.73, 0.15, 15.0, 27.0, 0.24, 0.58],
+    points: [
+      [15.0, -26.5],
+      [15.0, -20.0],
+      [15.0, -14.0],
+      [14.5, -7.5],
+      [13.5, -2.0],
+      [11.0, 3.0],
+      [7.5, 7.0],
+      [3.0, 9.0],
+      [-3.0, 9.0],
+      [-7.5, 7.0],
+      [-11.0, 3.0],
+      [-13.5, -2.0],
+      [-14.5, -7.5],
+      [-15.0, -14.0],
+      [-15.0, -20.0],
+      [-15.0, -26.5],
+    ],
+  },
+  {
+    closed: false,
+    meta: [0.5, 0.15, 0.15, 15.0, 24.0, 0.4, 0.75],
+    points: [
+      [15.0, 24.0],
+      [13.0, 24.0],
+      [11.0, 24.0],
+      [9.0, 24.0],
+      [7.0, 24.0],
+      [5.0, 24.0],
+      [3.0, 24.0],
+      [1.0, 24.0],
+      [-1.0, 24.0],
+      [-3.0, 24.0],
+      [-5.0, 24.0],
+      [-7.0, 24.0],
+      [-9.0, 24.0],
+      [-11.0, 24.0],
+      [-13.0, 24.0],
+      [-15.0, 24.0],
+    ],
+  },
+  {
+    closed: true,
+    meta: [0.5, 0.87, 0.15, 15.0, 32.0, 0.25, 0.69],
+    points: [
+      [0, -17.0],
+      [1.0, -24.0],
+      [5.0, -32.0],
+      [12.0, -31.5],
+      [14.0, -23.5],
+      [14.0, -14.0],
+      [12.5, -6.0],
+      [7.5, 0],
+      [0, 2.5],
+      [-7.5, 0],
+      [-12.5, -6.0],
+      [-14.0, -14.0],
+      [-14.0, -23.5],
+      [-12.0, -31.5],
+      [-5.0, -32.0],
+      [-1.0, -24.0],
+    ],
+  },
+  {
+    closed: true,
+    meta: [0.5, 0.69, 0.15, 15.0, 25.0, 0.23, 0.53],
+    points: [
+      [0, -20.5],
+      [7.0, -24.5],
+      [8.5, -16.0],
+      [15.0, -14.0],
+      [12.0, -6.0],
+      [14.5, 2.0],
+      [8.5, 4.0],
+      [7.0, 11.5],
+      [0, 8.0],
+      [-7.0, 11.5],
+      [-8.5, 4.0],
+      [-14.5, 2.0],
+      [-12.0, -6.0],
+      [-15.0, -14.0],
+      [-8.5, -16.0],
+      [-7.0, -24.5],
+    ],
+  },
+  {
+    closed: false,
+    meta: [0.5, 0.17, 0.15, 21.0, 29.0, 0.4, 0.75],
+    points: [
+      [20.5, 8.5],
+      [18.5, 13.5],
+      [18.0, 19.5],
+      [17.0, 25.0],
+      [13.5, 28.5],
+      [8.5, 29.0],
+      [5.0, 26.0],
+      [2.5, 21.0],
+      [-2.5, 21.0],
+      [-5.0, 26.0],
+      [-8.5, 29.0],
+      [-13.5, 28.5],
+      [-17.0, 25.0],
+      [-18.0, 19.5],
+      [-18.5, 13.5],
+      [-20.5, 8.5],
+    ],
+  },
+  {
+    closed: false,
+    meta: [0.5, 0.41, 0.15, 20.0, 25.0, 0.32, 0.55],
+    points: [
+      [17.5, -13.5],
+      [16.5, -7.0],
+      [15.5, 0],
+      [14.5, 6.0],
+      [9.5, 5.5],
+      [7.5, 11.0],
+      [6.0, 17.5],
+      [3.5, 22.0],
+      [-2.0, 21.5],
+      [-6.5, 24.5],
+      [-9.0, 20.0],
+      [-11.0, 15.0],
+      [-12.5, 8.5],
+      [-14.0, 2.0],
+      [-16.0, -4.0],
+      [-19.5, -9.0],
+    ],
+  },
+  {
+    closed: true,
+    meta: [0.5, 0.57, 0.15, 18.0, 13.0, 0.31, 0.35],
+    points: [
+      [0, 0],
+      [2.5, -9.0],
+      [9.0, -13.0],
+      [15.5, -9.5],
+      [17.5, 0],
+      [15.5, 8.0],
+      [9.5, 11.0],
+      [2.5, 9.0],
+      [0, 0],
+      [-2.5, -9.0],
+      [-9.0, -13.0],
+      [-15.5, -9.5],
+      [-17.5, 0],
+      [-15.5, 8.0],
+      [-9.5, 11.0],
+      [-2.5, 9.0],
+    ],
+  },
+];
+
+// Default rail records from the supplied Microsoft executable, Real48 coordinates.
+// Geometry and palette order come from that program. Combat is a teaching model.
+const tubeColors = [
+  "#567dff",
+  "#ff5664",
+  "#ffdf55",
+  "#45e6ed",
+  null,
+  "#42ec84",
+];
+const tubeIndex = (level, score) =>
+  level === 99 ? score % 16 : (level - 1) % 16;
+const palette = (level) => Math.floor(((level - 1) % 96) / 16);
+class Tube {
+  constructor(level, score) {
+    this.shape = shapes[tubeIndex(level, score)];
+    this.color = tubeColors[palette(level)];
+    this.n = this.shape.closed ? 16 : 15;
+    this.cy = 500 * this.shape.meta[1];
+    this.scale = Math.min(
+      ...this.shape.points.flatMap(([x, y]) => [
+        350 / Math.abs(x),
+        (y < 0 ? this.cy - 47 : 477 - this.cy) / Math.abs(y),
+      ]),
+    );
   }
+  lane(n) {
+    return this.shape.closed ? (n + 16) % 16 : Game.limit(n, 0, 14);
+  }
+  direction(a, b) {
+    let diff = b - a;
+    if (this.shape.closed && Math.abs(diff) > 8) diff -= Math.sign(diff) * 16;
+    return Math.sign(diff);
+  }
+  // Interpolate across a lane and project toward the off-center vanishing point.
+  at(lane, r) {
+    let j = Math.floor(lane),
+      f = lane - j;
+    let a = this.shape.points[j % 16],
+      b = this.shape.points[(j + 1) % 16];
+    return [
+      400 + (a[0] + f * (b[0] - a[0])) * this.scale * r,
+      this.cy + (a[1] + f * (b[1] - a[1])) * this.scale * r,
+    ];
+  }
+  draw(p, near, far, lane) {
+    for (let j = 0; j < 16; j++) {
+      const c = j === lane || j === (lane + 1) % 16 ? Game.gold : this.color;
+      if (c) p.line(c, ...this.at(j, near), ...this.at(j, far));
+      if (j < this.n && this.color)
+        for (const r of [near, far])
+          p.line(this.color, ...this.at(j, r), ...this.at(j + 1, r));
+    }
+  }
+  blaster(p, lane, r, c) {
+    let a = this.at(lane, r),
+      b = this.at(lane + 1, r),
+      m = this.at(lane + 0.5, r);
+    let dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      s = (16 * r) / (Math.hypot(dx, dy) || 1);
+    if (dy * (m[0] - 400) - dx * (m[1] - this.cy) < 0) s = -s;
+    p.path(
+      c,
+      ...a,
+      m[0] + dy * s,
+      m[1] - dx * s,
+      ...b,
+      m[0] + dy * s * 0.42,
+      m[1] - dx * s * 0.42,
+      ...a,
+    );
+  }
+}
+class Tempest extends Game {
   lane = 0;
+  tube = new Tube(1, 0);
   remaining = 16;
   zap = true;
-  enemies = new ArrayList();
-  shots = new ArrayList();
-  angle(lane) {
-    return (lane * 3.141592653589793) / 8;
+  enemies = [];
+  shots = [];
+  spikes = Array(16).fill(0);
+  incoming = [];
+  flight = 0;
+  landings = 0;
+  queued = [];
+  serial = 0;
+  prepare() {
+    this.queued = Array.from({ length: this.remaining }, () =>
+      this.rng.nextInt(this.tube.n),
+    );
   }
-  x(lane, r) {
-    return 400 + r * Math.cos(this.angle(lane));
+  start(level) {
+    this.wave = level;
+    this.tube = new Tube(level, this.score);
+    this.lane = this.tube.lane(this.lane);
+    this.remaining = level === 1 ? 16 : 16 + Math.min(level, 15) * 2;
+    this.serial = 0;
+    this.spikes.fill(0);
+    this.incoming = [];
+    this.shots = [];
+    this.zap = true;
+    this.prepare();
   }
-  y(lane, r) {
-    return 250 + r * Math.sin(this.angle(lane));
+  steer(i) {
+    if (i.moved) {
+      let best = Infinity;
+      for (let j = 0; j < this.tube.n; j++) {
+        const [x, y] = this.tube.at(j + 0.5, 1);
+        const distance = Math.hypot(i.x - x, i.y - y);
+        if (distance < best) {
+          best = distance;
+          this.lane = j;
+        }
+      }
+    }
+    if (this.tick % 5 === 0) this.lane = this.tube.lane(this.lane + i.turn());
+  }
+  spawn(lane, r, kind) {
+    const e = new Body(
+      lane,
+      r,
+      0,
+      0.75 * (0.72 + Math.min(this.wave, 14) * 0.1),
+      0,
+    );
+    e.kind = kind;
+    this.enemies.push(e);
   }
   update(i) {
-    if (i.moved)
-      this.lane =
-        (Math.trunc(
-          Math.round(
-            (Math.atan2(i.y - 250, i.x - 400) * 8) / 3.141592653589793,
-          ),
-        ) +
-          16) %
-        16;
-    if (this.tick % 5 == 0) this.lane = (this.lane + i.turn() + 16) % 16;
+    if (this.flight) {
+      if (this.flight <= 110) {
+        this.steer(i);
+        if (this.shoot(i.mouse || i.down(90) || i.down(-1), 8))
+          this.spikes[this.lane] = Math.max(0, this.spikes[this.lane] - 32);
+        if (this.spikes[this.lane] > 222 - (190 * this.flight) / 110) {
+          this.damage();
+          this.spikes[this.lane] = 0;
+        }
+      }
+      if (++this.flight > 240) {
+        this.flight = 0;
+        this.landings++;
+        this.start(Math.min(99, this.wave + 1));
+      }
+      return;
+    }
+    this.steer(i);
+    if (!this.queued.length && this.remaining) this.prepare();
     if (
       this.remaining > 0 &&
-      this.tick % Math.max(16, 44 - this.wave * 2) == 1
+      this.tick % Math.max(16, 44 - this.wave * 2) === 1
     ) {
-      this.enemies.add(
-        new Body(
-          this.rng.nextInt(16),
-          32,
-          0,
-          0.72 + Math.min(this.wave, 14) * 0.1,
-          0,
-        ),
-      );
+      const k = ++this.serial;
+      const kind =
+        this.wave >= 17 && k % 11 === 0
+          ? "pulsar"
+          : this.wave >= 11 && k % 9 === 0
+            ? "fuseball"
+            : this.wave >= 4 && k % 5 === 0
+              ? "spiker"
+              : this.wave >= 3 && k % 4 === 0
+                ? "tanker"
+                : "flipper";
+      this.spawn(this.queued.shift(), 32, kind);
       this.remaining--;
     }
     if (this.shoot(i.mouse || i.down(-1) || i.down(90), 8))
-      this.shots.add(new Body(this.lane, 220, 0, -8, 0));
-    if (this.zap && i.pressed.contains(32) && !this.enemies.isEmpty()) {
+      this.shots.push(new Body(this.lane, 220, 0, -8, 0));
+    if (this.zap && i.pressed.has(32) && this.enemies.length) {
       this.zap = false;
-      this.award(this.enemies.size() * 100);
-      this.enemies.clear();
+      this.award(this.enemies.length * 100);
+      this.enemies = [];
     }
-    for (let s of this.shots) s.move();
-    this.shots.removeIf((s) => s.y < 22);
-    for (let e of new ArrayList(this.enemies)) {
+    for (const shot of this.shots) shot.move();
+    for (const e of [...this.enemies]) {
       e.move();
+      if (e.kind === "spiker" && e.y < 168) this.spikes[e.x] = e.y;
+      if (e.age % 121 === 0 && e.y < 175 && e.kind !== "fuseball")
+        this.incoming.push(new Body(e.x, e.y, 0, 1.85, 0));
+      if (e.kind === "pulsar" && e.age % 100 === 0 && e.x === this.lane)
+        this.damage();
       if (e.y >= 218) {
         e.y = 218;
-        if (e.x != this.lane && e.age % 22 == 0)
-          e.x = (e.x + ((this.lane - e.x + 16) % 16 < 8 ? 1 : 15)) % 16;
-      }
-      for (let s of this.shots)
-        if (s.x == e.x && Math.abs(e.y - s.y) < 13) {
-          this.shots.remove(s);
-          this.enemies.remove(e);
-          this.award(150);
-          break;
-        }
-      if (this.enemies.contains(e) && e.y >= 218 && e.x == this.lane) {
-        this.damage();
-        this.enemies.remove(e);
+        if (e.age % 22 === 0)
+          e.x = this.tube.lane(e.x + this.tube.direction(e.x, this.lane));
+      } else if (e.kind === "fuseball" && e.age % 40 === 0)
+        e.x = this.tube.lane(e.x + this.tube.direction(e.x, this.lane));
+      const shot = this.shots.find(
+        (s) => s.x === e.x && Math.abs(e.y - s.y) < 13,
+      );
+      if (shot || (e.y >= 218 && (e.x === this.lane || e.kind === "tanker"))) {
+        if (shot) {
+          this.shots.splice(this.shots.indexOf(shot), 1);
+          this.award(
+            {
+              flipper: 150,
+              tanker: 100,
+              spiker: 50,
+              fuseball: 250,
+              pulsar: 200,
+            }[e.kind],
+          );
+        } else if (e.kind !== "tanker") this.damage();
+        this.enemies.splice(this.enemies.indexOf(e), 1);
+        if (e.kind === "tanker")
+          for (const d of [-1, 1])
+            this.spawn(this.tube.lane(e.x + d), e.y, "flipper");
       }
     }
-    if (this.remaining == 0 && this.enemies.isEmpty()) {
-      this.wave++;
-      this.remaining = 16 + Math.min(this.wave, 15) * 2;
-      this.zap = true;
+    this.shots = this.shots.filter((s) => {
+      if (s.y <= this.spikes[s.x]) {
+        this.spikes[s.x] = Math.max(0, this.spikes[s.x] - 28);
+        this.score += 2;
+        return false;
+      }
+      return s.y >= 22;
+    });
+    this.incoming = this.incoming.filter((s) => {
+      s.move();
+      if (s.y < 218) return true;
+      if (s.x === this.lane) this.damage();
+      return false;
+    });
+    if (!this.remaining && !this.enemies.length) {
+      this.flight = 1;
+      this.next = new Tube(Math.min(99, this.wave + 1), this.score);
+      this.shots = [];
+      this.incoming = [];
     }
   }
-  draw(p) {
-    for (let j = 0; j < 16; j++) {
-      let a = j - 0.5;
-      p.line(
-        Game.blue,
-        this.x(a, 32),
-        this.y(a, 32),
-        this.x(a, 222),
-        this.y(a, 222),
-      );
-      for (let r of [32, 82, 145, 222])
+  drawFlight(p) {
+    const t = this.flight,
+      old = this.tube,
+      next = this.next;
+    if (t <= 110) {
+      const progress = t / 110,
+        scale = 1 / (1 - 0.91 * progress * progress);
+      old.draw(p, scale, 0.15 * scale, this.lane);
+      this.drawSpikes(p, scale);
+      old.blaster(p, this.lane, 1, Game.gold);
+      if (this.spikes.some((r) => r > 32))
+        p.text(Game.white, 22, 318, 210, "AVOID SPIKES");
+    }
+    if (t > 75 && t < 210) {
+      const f = Game.limit((t - 105) / 60, 0, 1),
+        cy = old.cy + (next.cy - old.cy) * f;
+      for (let j = 0; j < 90; j++) {
+        const a = j * 2.39996,
+          r = 5 + 540 * ((j * 0.618 + (t - 75) / 105) % 1) ** 3;
+        if (t < 110 && r > 45) continue;
         p.line(
-          r == 222 ? Game.blue : Game.grid,
-          this.x(a, r),
-          this.y(a, r),
-          this.x(a + 1, r),
-          this.y(a + 1, r),
+          [Game.blue, Game.gold, Game.mint, Game.pink][j % 4],
+          400 + r * Math.cos(a),
+          cy + r * Math.sin(a),
+          400 + 1.025 * r * Math.cos(a),
+          cy + 1.025 * r * Math.sin(a),
         );
+      }
     }
-    for (let e of this.enemies) {
-      let a = e.x;
-      let r = e.y;
-      p.path(
+    if (t >= 146) {
+      const u = (t - 146) / 94,
+        scale = 0.025 + 0.975 * u ** 2;
+      const lane = next.lane(this.lane);
+      next.draw(p, scale, 0.15 * scale, lane);
+      next.blaster(p, lane, scale, Game.gold);
+    }
+    if (t > 110) {
+      p.text(Game.blue, 17, 355, 28, "LEVEL " + Math.min(99, this.wave + 1));
+      p.text(Game.gold, 16, 287, 487, "SUPERZAPPER RECHARGE");
+    }
+  }
+  drawSpikes(p, scale) {
+    this.spikes.forEach((r, j) => {
+      if (r > 32)
+        p.line(
+          Game.mint,
+          ...this.tube.at(j + 0.5, 0.15 * scale),
+          ...this.tube.at(j + 0.5, (r / 222) * scale),
+        );
+    });
+  }
+  draw(p) {
+    if (this.flight) {
+      this.drawFlight(p);
+      return;
+    }
+    const tube = this.tube;
+    tube.draw(p, 1, 0.15, this.lane);
+    this.drawSpikes(p, 1);
+    const counts = Array(16).fill(0);
+    for (const lane of this.queued) {
+      const n = counts[lane]++;
+      p.circle(
         Game.pink,
-        this.x(a - 0.35, r - 8),
-        this.y(a - 0.35, r - 8),
-        this.x(a + 0.35, r + 8),
-        this.y(a + 0.35, r + 8),
-        this.x(a + 0.35, r - 8),
-        this.y(a + 0.35, r - 8),
-        this.x(a - 0.35, r + 8),
-        this.y(a - 0.35, r + 8),
-        this.x(a - 0.35, r - 8),
-        this.y(a - 0.35, r - 8),
+        ...tube.at(lane + 0.5, 0.13 - 0.017 * (n % 6)),
+        1.45,
+        true,
       );
     }
-    for (let s of this.shots)
-      p.circle(Game.white, this.x(s.x, s.y), this.y(s.x, s.y), 3, true);
-    p.ship(
-      this.player(),
-      this.x(this.lane, 222),
-      this.y(this.lane, 222),
-      this.angle(this.lane) + 3.141592653589793,
+    for (const e of this.enemies) {
+      const r = e.y / 222,
+        lane = e.x;
+      const at = (a, b) => tube.at(lane + a, r + b);
+      if (e.kind === "flipper")
+        p.path(
+          Game.pink,
+          ...at(0.06, -0.035),
+          ...at(0.94, 0.035),
+          ...at(0.94, -0.035),
+          ...at(0.06, 0.035),
+          ...at(0.06, -0.035),
+        );
+      else if (e.kind === "tanker")
+        p.path(
+          "#fd78f4",
+          ...at(0.08, 0),
+          ...at(0.5, -0.06),
+          ...at(0.92, 0),
+          ...at(0.5, 0.06),
+          ...at(0.08, 0),
+        );
+      else if (e.kind === "spiker")
+        p.path(
+          Game.mint,
+          ...at(0.1, -0.04),
+          ...at(0.5, 0.055),
+          ...at(0.9, -0.04),
+          ...at(0.1, -0.04),
+        );
+      else if (e.kind === "fuseball")
+        p.circle(Game.gold, ...at(0.5, 0), 7, true);
+      else {
+        p.path(
+          Game.white,
+          ...at(0.1, 0),
+          ...at(0.4, 0.045),
+          ...at(0.6, -0.045),
+          ...at(0.9, 0),
+        );
+        if (e.age % 100 > 75)
+          p.line(Game.pink, ...at(0.5, 0), ...tube.at(lane + 0.5, 1));
+      }
+    }
+    for (const s of this.shots)
+      p.circle(Game.gold, ...tube.at(s.x + 0.5, s.y / 222), 3, true);
+    for (const s of this.incoming)
+      p.circle(Game.pink, ...tube.at(s.x + 0.5, s.y / 222), 4, true);
+    tube.blaster(
+      p,
+      this.lane,
+      1,
+      this.shield > 0 && this.tick % 16 < 8 ? Game.white : Game.gold,
     );
     p.text(
       this.zap ? Game.gold : Game.blue,
       16,
-      28,
-      45,
+      24,
+      30,
       this.zap ? "ZAP READY" : "ZAP SPENT",
     );
+    p.text(Game.pink, 16, 624, 30, "INCOMING  " + this.remaining);
   }
+}
+
+// Auto Play aims and fires through the regular simulation. Protection is local
+// to this step; a manual takeover never inherits an unlimited shield.
+function autoStep(g) {
+  const i = new Input();
+  const protection = g.shield;
+  g.shield = Math.max(2, protection);
+  if (g instanceof Asteroids && g.rocks.length) {
+    // Search future positions on the wrapping board for the earliest intercept.
+    const s = g.ship,
+      dx = s.dx * 0.995,
+      dy = s.dy * 0.995;
+    const wrap = (x, w) => x - w * Math.round(x / w);
+    search: for (let t = 1; t <= 62; t++)
+      for (const r of g.rocks) {
+        const x = wrap(r.x + t * r.dx - s.x - (t + 1) * dx, 800);
+        const y = wrap(r.y + t * r.dy - s.y - (t + 1) * dy, 500);
+        if (Math.abs(Math.hypot(x, y) - 8 * t) < r.size * 0.9) {
+          g.angle = Math.atan2(y, x);
+          i.mouse = true;
+          break search;
+        }
+      }
+  } else if (g instanceof Battlezone && g.tank) {
+    let x = g.tank.x - g.x,
+      y = g.tank.y - g.y;
+    for (let t = 1; t < 150; t++) {
+      const a = Math.atan2(y, x),
+        u = Math.cos(a),
+        v = Math.sin(a);
+      const forward = Math.hypot(x, y) > 180 ? -1 : 0.35,
+        side = Math.sin((g.tick + t) * 0.018);
+      x += forward * u + side * v;
+      y += forward * v - side * u;
+      if (Math.hypot(x, y) <= 10 * t) break;
+    }
+    const delta = Math.atan2(y, x) - g.angle;
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+    g.angle += Game.limit(turn, -0.04, 0.04);
+    i.mouse = Math.abs(turn) < 0.04;
+  } else if (g instanceof Centipede && g.bugs.length) {
+    const b = g.bugs.reduce((a, b) => (a.y > b.y ? a : b));
+    let { x, y, dx, dy } = b;
+    for (let t = 1; t <= 45; t++) {
+      if ((g.tick + t) % Math.max(3, 9 - g.wave) === 0) {
+        const next = x + dx;
+        if (next < 0 || next >= 32 || g.mushrooms[next][y] > 0) {
+          dx = -dx;
+          if (y >= 19) dy = -1;
+          if (y <= 15) dy = 1;
+          y += dy;
+        } else x = next;
+      }
+      if (485 - 11 * t < 25 * (y + 1)) break;
+    }
+    i.moved = i.mouse = true;
+    i.x = x * 25 + 12;
+    i.y = 485;
+  } else if (g instanceof Tempest && g.flight) {
+    i.mouse = true;
+  } else if (g instanceof Tempest && g.enemies.length) {
+    const enemy = g.enemies.reduce((a, b) => (a.y > b.y ? a : b));
+    const turn = g.tube.direction(g.lane, enemy.x);
+    if (turn) i.keys.add(turn > 0 ? 39 : 37);
+    i.mouse = true;
+  } else if (g instanceof MissileCommand) {
+    // Emergency point defense also covers a takeover with zero ammunition.
+    for (const r of g.raids)
+      if (r.y + r.dy >= 470)
+        g.blasts.push(new Body(r.x + r.dx, r.y + r.dy, 0, 0, 0));
+    const r = g.raids.find((b) => !b.targeted);
+    if (r && g.cooldown <= 1 && g.ammo.some((n) => n > 0)) {
+      i.x = r.x + 60 * r.dx;
+      i.y = r.y + 60 * r.dy;
+      i.moved = i.mouse = true;
+      r.targeted = true;
+    } else {
+      i.x = g.aimX;
+      i.y = g.aimY;
+    }
+  }
+  g.step(i);
+  g.shield = Math.max(0, protection - 1);
 }
 
 const pages = [
@@ -916,13 +1589,13 @@ const pages = [
   ],
   [
     "Tempest",
-    "Shoot down the tunnel lanes. Enemies that reach the rim chase you. Clear all enemies to advance and recharge the zapper.",
+    "Dots mark incoming enemies. Shoot tankers and their flippers, dodge enemy shots and pulsing lanes, and fire to shorten green spikes. Steer clear of spikes during the descent. Open tubes stop at the ends. Level 99 repeats. G opens the map. Through level 99 stops after one clear of 99.",
     "Left / Right rotate. Point the mouse toward a lane. Hold Z or left click to fire. Space clears active enemies once per wave.",
-    "Shots score 150 per enemy. The zapper scores 100 per enemy. Contact at the rim costs a life.",
+    "Flippers score 150, tankers 100, spikers 50, fuseballs 250 and pulsars 200. Spike hits score 2. The zapper scores 100 per enemy. Contact at the rim costs a life.",
   ],
 ];
 const common =
-  "1-5 select games in menu order and reset the run. Enter, P, Esc or F3 starts, pauses or resumes. R or F2 restarts immediately. M toggles sound. F1 opens help. Enter closes help and leaves play paused. + / - or wheel zooms from 50% to 400%. 0 or Fit restores the full board. I J K L move the view up, left, down and right. Right-drag pans. Pinch with two fingers on the board. On touchscreens, use the buttons below it to move and fire. Three lives per run except in Missile Command. Blue flashes indicate temporary protection. After game over, press Enter to replay.";
+  "Auto Play (B) takes over the current run. Finish wave pauses at the next wave. Continuous keeps going. C switches duration. Take Control (B) returns to manual play. Assisted runs protect lives and add emergency city defense. Restart clears the assisted score label. 1-5 select games in menu order and reset the run. Enter, P, Esc or F3 starts, pauses or resumes. R or F2 restarts immediately. M toggles sound. F1 opens help. Enter closes help and leaves play paused. + / - or wheel zooms from 50% to 400%. 0 or Fit restores the full board. I J K L move the view up, left, down and right. Right-drag pans. Pinch with two fingers on the board. On touchscreens, use the buttons below it to move and fire. Three lives per run except in Missile Command. Blue flashes indicate temporary protection. After game over, press Enter to replay.";
 const types = [Asteroids, Battlezone, Centipede, MissileCommand, Tempest];
 const slugs = pages.map((p) => "teach-" + p[0].toLowerCase().replace(" ", "-"));
 const $ = (s) => document.getElementById(s),
@@ -975,7 +1648,14 @@ function stop() {
   drag = null;
   touches.clear();
 }
+let automatic = false,
+  assisted = false,
+  cleared = 0;
 function reset(n) {
+  $("map").hidden = $("all99").hidden = n !== 4;
+  if (n !== 4 && $("scope").selectedIndex === 2) $("scope").selectedIndex = 0;
+  automatic = assisted = false;
+  cleared = 0;
   stop();
   index = n;
   point = null;
@@ -1046,6 +1726,7 @@ function tone(hit) {
   o.stop(t + d);
 }
 function toggle() {
+  cleared = 0;
   unlock();
   if (!game.lives) reset(index);
   if (paused) {
@@ -1066,7 +1747,64 @@ function help() {
   dialog.scrollTop = 0;
 }
 dialog.onclose = () => canvas.focus({ preventScroll: true });
+$("scope").onchange = () => canvas.focus();
+function showMap() {
+  if (index !== 4) return;
+  stop();
+  const atlas = $("atlas"),
+    tiles = $("tiles");
+  tiles.replaceChildren();
+  for (let n = 1; n <= 99; n++) {
+    const b = document.createElement("button"),
+      tube = new Tube(n, 0);
+    let paths = "";
+    tube.color ??= "#7991ac";
+    tube.draw(
+      {
+        line: (c, x, y, u, v) => {
+          paths += "M" + x + " " + y + "L" + u + " " + v;
+        },
+      },
+      1,
+      0.15,
+      -2,
+    );
+    b.innerHTML =
+      '<svg viewBox="0 0 800 500" aria-hidden="true"><path stroke="' +
+      tube.color +
+      '" stroke-width="6" fill="none" d="' +
+      paths +
+      '"/></svg>' +
+      n +
+      (n === 99 ? " · Variable" : "");
+    b.onclick = () => {
+      atlas.close();
+      reset(4);
+      game = new Tempest();
+      game.start(n);
+      game.step(input);
+      game.practice = true;
+      canvas.focus();
+    };
+    tiles.append(b);
+  }
+  atlas.onclose = () => canvas.focus({ preventScroll: true });
+  atlas.showModal();
+  atlas.scrollTop = 0;
+}
 const actions = {
+  map: showMap,
+  auto: () => {
+    if (!game.lives) return;
+    automatic = !automatic;
+    input.clear();
+    cleared = 0;
+    if (automatic) {
+      assisted = true;
+      paused = false;
+      unlock();
+    }
+  },
   play: toggle,
   restart: () => {
     reset(index);
@@ -1096,6 +1834,8 @@ reset(
   Math.max(0, slugs.indexOf(new URLSearchParams(location.search).get("game"))),
 );
 const keys = {
+  b: "auto",
+  g: "map",
   Enter: "play",
   Escape: "play",
   p: "play",
@@ -1112,6 +1852,7 @@ const keys = {
 addEventListener("keydown", (e) => {
   if (
     dialog.open ||
+    $("atlas").open ||
     e.ctrlKey ||
     e.metaKey ||
     e.altKey ||
@@ -1119,6 +1860,11 @@ addEventListener("keydown", (e) => {
   )
     return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (key === "c" && !e.repeat) {
+    $("scope").selectedIndex =
+      ($("scope").selectedIndex + 1) % (index === 4 ? 3 : 2);
+    return;
+  }
   if (Object.hasOwn(keys, key)) {
     e.preventDefault();
     if (!e.repeat) actions[keys[key]]();
@@ -1247,7 +1993,20 @@ function frame(now) {
     aim();
     if (!paused && game.lives) {
       if (game.tick === 1) announce("start");
-      game.step(input);
+      const wave = game.wave,
+        landings = game.landings;
+      if (automatic) autoStep(game);
+      else game.step(input);
+      if (
+        automatic &&
+        (game.wave > wave || game.landings > landings) &&
+        ($("scope").selectedIndex === 0 ||
+          ($("scope").selectedIndex === 2 && wave === 99))
+      ) {
+        automatic = false;
+        cleared = wave;
+        stop();
+      }
       if (!game.lives) announce("complete");
       if (game.impact || game.shot) tone(game.impact);
     }
@@ -1267,14 +2026,33 @@ function frame(now) {
   pen.box(Game.ink, 0, 0, 800, 500);
   for (let n = 0; n < 90; n++)
     pen.circle(Game.grid, (n * 163) % 800, (n * n * 43) % 500, 1, true);
-  game.draw(pen);
+  if (
+    index === 4 &&
+    game.flight &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    game.tube.draw(pen, 1, 0.15, game.lane);
+    game.drawSpikes(pen, 1);
+    game.tube.blaster(pen, game.lane, 1, Game.gold);
+    pen.text(
+      Game.gold,
+      18,
+      280,
+      30,
+      game.flight <= 110 ? "DESCENDING · AVOID SPIKES" : "SUPERZAPPER RECHARGE",
+    );
+  } else game.draw(pen);
   ctx.restore();
+  set("auto", automatic ? "Take Control" : "Auto Play");
+  $("auto").disabled = !game.lives;
+  $("auto").setAttribute("aria-pressed", String(automatic));
   set("fit", "Fit " + Math.round(view.zoom * 100) + "%");
   set(
     "score",
-    "Score " +
+    (assisted ? "Assisted · " : game.practice ? "Practice · " : "") +
+      "Score " +
       game.score +
-      " · Wave " +
+      (index === 4 ? " · Level " : " · Wave ") +
       game.wave +
       " · " +
       (index === 3 ? "Cities " : "Lives ") +
@@ -1288,7 +2066,9 @@ function frame(now) {
       ? "GAME OVER"
       : game.tick === 1
         ? "CABINET 0" + (index + 1)
-        : "PAUSED",
+        : cleared
+          ? (index === 4 ? "LEVEL " : "WAVE ") + cleared + " CLEARED"
+          : "PAUSED",
   );
   set("call", "Enter or " + $("play").textContent + " · F1 for instructions");
   requestAnimationFrame(frame);
