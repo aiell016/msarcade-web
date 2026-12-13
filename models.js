@@ -14,15 +14,27 @@ class Game {
   tick = 0;
   shield = 100;
   cooldown = 0;
+  cues = new Set();
   shot = false;
   impact = false;
   step(i) {
+    this.cues.clear();
     this.shot = this.impact = false;
     if (this.lives <= 0) return;
     this.tick++;
     if (this.shield > 0) this.shield--;
     if (this.cooldown > 0) this.cooldown--;
     this.update(i);
+  }
+  collectCues(index, before, previousWave) {
+    const {shot, cues, lives, wave, tick} = this;
+    const fire = ["PFIRE","BZ4","CP2","MC7","TM4"], loss = ["LEXPLODE","BZ5","CP3","MC4","TM3"];
+    if (shot) cues.add(fire[index]);
+    if (lives < before) cues.add(loss[index]);
+    if (index == 0 && tick % 36 == 0) cues.add(tick % 72 == 0 ? "BEAT1" : "BEAT2");
+    if (index == 3 && wave > previousWave) cues.add("MC8");
+    if (index == 4 && lives == 0) cues.add("TM8");
+    if (index == 3 && lives == 0) cues.add("MC11");
   }
   shoot(wanted, delay) {
     if (!wanted || this.cooldown > 0) return false;
@@ -247,6 +259,7 @@ class Asteroids extends Game {
         if (b.distance(r.x, r.y) < r.size) {
           this.bullets.remove(b);
           this.rocks.remove(r);
+          this.cues.add(r.size == 36 ? "LEXPLODE" : r.size == 18 ? "MEXPLODE" : "SEXPLODE");
           this.award(r.size == 36 ? 20 : r.size == 18 ? 50 : 100);
           if (r.size > 9)
             for (let j = 0; j < 2; j++)
@@ -295,6 +308,7 @@ class Battlezone extends Game {
   update(i) {
     this.angle += i.turn() * 0.027;
     let speed = (i.down(38) ? 2 : 0) - (i.down(40) ? 1.6 : 0);
+    this.moving = speed != 0;
     this.x += speed * Math.cos(this.angle);
     this.y += speed * Math.sin(this.angle);
     if (this.tank == null || this.tank.distance(this.x, this.y) > 1150) {
@@ -325,6 +339,7 @@ class Battlezone extends Game {
         ),
       );
     if (this.tick % Math.max(70, 190 - 10 * this.wave) == 0) {
+      this.cues.add("BZ7");
       let velocity = -(3 + Math.min(10, this.wave) * 0.25);
       this.shells.add(
         new Body(
@@ -347,6 +362,7 @@ class Battlezone extends Game {
         this.tank != null &&
         this.tank.distance(b.x, b.y) < 25
       ) {
+        this.cues.add("BZ11");
         this.award(1000);
         this.tank = null;
         this.shells.remove(b);
@@ -496,6 +512,7 @@ class Centipede extends Game {
       let row = Math.trunc(Math.trunc(s.y) / 25);
       for (let b of this.bugs)
         if (b.x == col && b.y == row) {
+          this.cues.add("CP8");
           this.award(b == this.bugs.get(0) ? 100 : 10);
           this.bugs.remove(b);
           this.shots.remove(s);
@@ -603,6 +620,7 @@ class MissileCommand extends Game {
     for (let b of new ArrayList(this.interceptors)) {
       b.move();
       if (b.age >= b.size) {
+        this.cues.add("MC5");
         this.blasts.add(new Body(b.x, b.y, 0, 0, 0));
         this.interceptors.remove(b);
       }
@@ -612,6 +630,7 @@ class MissileCommand extends Game {
     for (let r of new ArrayList(this.raids)) {
       r.move();
       if (this.blasts.some((b) => b.distance(r.x, r.y) <= b.size)) {
+        this.cues.add("MC5");
         this.award(25 * this.wave);
         this.raids.remove(r);
         this.blasts.add(new Body(r.x, r.y, 0, 0, 1));

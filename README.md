@@ -1,5 +1,5 @@
 # Arcade Teaching Edition
-Open index.html offline or serve it from a static web server. No Java, external assets or plug-ins are required. Use 1–5 to select, Enter to play and F1 for the objective, scoring and controls. Sound is synthesized. These are simplified adaptations.
+Open index.html offline or serve it from a static web server. No Java, external assets or plug-ins are required. Use 1–5 to select, Enter to play and F1 for the objective, scoring and controls. Sound uses the original WAV recordings embedded by build.py. These are simplified adaptations.
 
 Models mirror aiell016/msarcade-java. Edit models.js for rules, app.js for input and drawing, ui.html for layout. Rebuild the self-contained file with python build.py. Run the seeded parity check in Bash with `cat runtime.js models.js shapes.js tempest.js check.js | node | diff - expected.txt`.
 

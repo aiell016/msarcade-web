@@ -14,6 +14,20 @@ The level increment clamps at 99. At 1010:0354, the zero-based shape is (level -
 
 ## Differences
 
-The teaching games are editable adaptations. The Tempest tube shapes and their sequence follow the supplied executable. Projection, star motion, spawn counts, enemy behavior, points, bonus lives, SuperZapper settings and transitions are approximations. The descent, starfield and landing together take 240 simulation ticks. Approach speed is 75% of the earlier teaching build and increases through level 14. This speed curve was not measured from the original. The other four games retain their simplified rules. Auto Play protects the current life count and adds emergency city defense. Scores stay marked assisted through manual takeover.
+The teaching games are editable adaptations. The Tempest tube shapes and their sequence follow the supplied executable. Projection, star motion, spawn counts, enemy behavior, points, bonus lives, SuperZapper settings and transitions are approximations. The descent, starfield and landing together take 264 simulation ticks (4.4 seconds at 60 Hz) to match TM7 at its recorded speed. Approach speed is 75% of the earlier teaching build and increases through level 14. This speed curve was not measured from the original. The other four games retain their simplified rules. Auto Play protects the current life count and adds emergency city defense. Scores stay marked assisted through manual takeover.
 
 B takes control or enables Auto Play. C cycles duration. G opens Tempest's map and choosing a preview starts a fresh practice run. Level 99 previews the zero-score shape. Invisible fields are visible in the map. Finish wave pauses after landing. Through level 99 pauses after clearing 99 once. Continuous repeats it.
+
+## Original recordings
+
+samples.zip contains 59 original WAVs from the supplied executables. Playback uses the original sample rate with reduced gain for mixing. The following assignments adapt the cues to events in the teaching models. Events absent from the models, including extra lives, leave their recordings unused.
+
+| Game | Fire | Hit | Life or city lost | Other cues |
+| --- | --- | --- | --- | --- |
+| Asteroids | PFIRE | LEXPLODE, MEXPLODE, SEXPLODE by size | LEXPLODE | THRUST, BEAT1, BEAT2 |
+| Battlezone | BZ4 | BZ11 | BZ5 | BZ7 enemy shell, BZ14 idle, BZ1 drive |
+| Centipede | CP2 | CP8 | CP3 | CP1 march |
+| Missile Command | MC7 | MC5 | MC4 | MC5 detonation, MC8 wave, MC11 game over |
+| Tempest | TM4 | TM5 | TM3 | TM1 lane, TM2 spawn, TM5 zap, TM7 flight, TM8 game over |
+
+TEMPEST.EXE registers TM7 as cue 3 at segment 4 offset 0108h, and requests it at segment 2 offset 19FCh. Its 48,464 frames at 11,025 Hz last 4.3958 seconds. Flight ticks 1 through 264 cover 4.4 seconds. Steering and spike collisions retain their first 110 ticks. Pausing or muting stops playback. Resuming seeks to the current flight position. Other assignments and mix levels are approximations.

@@ -103,6 +103,7 @@ class Tempest extends Game {
     this.prepare();
   }
   steer(i) {
+    const oldLane = this.lane;
     if (i.moved) {
       let best = Infinity;
       for (let j = 0; j < this.tube.n; j++) {
@@ -115,6 +116,7 @@ class Tempest extends Game {
       }
     }
     if (this.tick % 5 === 0) this.lane = this.tube.lane(this.lane + i.turn());
+    if (oldLane != this.lane) this.cues.add("TM1");
   }
   spawn(lane, r, kind) {
     const e = new Body(
@@ -138,7 +140,7 @@ class Tempest extends Game {
           this.spikes[this.lane] = 0;
         }
       }
-      if (++this.flight > 240) {
+      if (++this.flight > 264) {
         this.flight = 0;
         this.landings++;
         this.start(Math.min(99, this.wave + 1));
@@ -151,6 +153,7 @@ class Tempest extends Game {
       this.remaining > 0 &&
       this.tick % Math.max(16, 44 - this.wave * 2) === 1
     ) {
+      this.cues.add("TM2");
       const k = ++this.serial;
       const kind =
         this.wave >= 17 && k % 11 === 0
@@ -168,6 +171,7 @@ class Tempest extends Game {
     if (this.shoot(i.mouse || i.down(-1) || i.down(90), 8))
       this.shots.push(new Body(this.lane, 220, 0, -8, 0));
     if (this.zap && i.pressed.has(32) && this.enemies.length) {
+      this.cues.add("TM5");
       this.zap = false;
       this.award(this.enemies.length * 100);
       this.enemies = [];
@@ -192,6 +196,7 @@ class Tempest extends Game {
       if (shot || (e.y >= 218 && (e.x === this.lane || e.kind === "tanker"))) {
         if (shot) {
           this.shots.splice(this.shots.indexOf(shot), 1);
+          this.cues.add("TM5");
           this.award(
             {
               flipper: 150,
@@ -259,7 +264,7 @@ class Tempest extends Game {
       }
     }
     if (t >= 146) {
-      const u = (t - 146) / 94,
+      const u = (t - 146) / 118,
         scale = 0.025 + 0.975 * u ** 2;
       const lane = next.lane(this.lane);
       next.draw(p, scale, 0.15 * scale, lane);

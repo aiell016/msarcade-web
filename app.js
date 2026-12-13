@@ -79,6 +79,7 @@ function set(id, s) {
   if ($(id).textContent !== s) $(id).textContent = s;
 }
 function stop() {
+  silenceAll();
   paused = true;
   input.clear();
   drag = null;
@@ -144,22 +145,6 @@ function unlock() {
     audio ??= new AudioContext();
     if (audio.state === "suspended") audio.resume().catch(() => {});
   } catch {}
-}
-function tone(hit) {
-  if (!sound || !audio) return;
-  const o = audio.createOscillator(),
-    g = audio.createGain(),
-    t = audio.currentTime,
-    d = hit ? 0.2 : 0.09;
-  o.type = hit ? "sawtooth" : "triangle";
-  o.frequency.value = hit ? 165 : 720 + index * 65;
-  o.frequency.exponentialRampToValueAtTime(hit ? 36 : 180, t + d);
-  g.gain.value = 0.045;
-  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  o.connect(g);
-  g.connect(audio.destination);
-  o.start();
-  o.stop(t + d);
 }
 function toggle() {
   cleared = 0;
@@ -252,6 +237,7 @@ const actions = {
   plus: () => view.change(1.15, view.w / 2, view.h / 2),
   audio: () => {
     sound = !sound;
+    if (!sound) silenceAll();
     unlock();
     set("audio", sound ? "Sound on" : "Sound off");
   },
@@ -429,7 +415,7 @@ function frame(now) {
     aim();
     if (!paused && game.lives) {
       if (game.tick === 1) announce("start");
-      const wave = game.wave,
+      const before = game.lives, wave = game.wave,
         landings = game.landings;
       if (automatic) autoStep(game);
       else game.step(input);
@@ -444,10 +430,12 @@ function frame(now) {
         stop();
       }
       if (!game.lives) announce("complete");
-      if (game.impact || game.shot) tone(game.impact);
+      game.collectCues(index, before, wave);
+      for (const cue of game.cues) sample(cue);
     }
     input.finish();
   }
+  syncSamples();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save();
   ctx.scale(d, d);
